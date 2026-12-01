@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.coldlecture.data.LectureDeck
 import dev.coldlecture.state.LectureController
+import dev.coldlecture.ui.components.ConfirmDeleteDialog
 import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.VerticalDivider
@@ -93,8 +94,21 @@ fun SlideHeader(
     var menuOpen by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<LectureDeck?>(null) }
+    var removing by remember { mutableStateOf<LectureDeck?>(null) }
     val deck = controller.activeDeck
     val colors = Lecture.colors
+    removing?.let { target ->
+        ConfirmDeleteDialog(
+            heading = "Remove deck?",
+            message = "\"${target.title}\" and all notes written on its slides will be deleted from the app. This can't be undone.",
+            confirmLabel = "Remove deck",
+            onConfirm = {
+                controller.removeDeck(target, decks)
+                removing = null
+            },
+            onDismiss = { removing = null },
+        )
+    }
     editing?.let { target ->
         DeckOrganizeDialog(
             heading = "Organize deck",
@@ -162,8 +176,9 @@ fun SlideHeader(
                         editing = it
                     },
                     onRemove = {
-                        controller.removeDeck(it, decks)
-                        if (decks.size <= 1) menuOpen = false
+                        // Close the menu so the confirmation dialog isn't stacked under the dropdown popup.
+                        menuOpen = false
+                        removing = it
                     },
                     onImport = {
                         menuOpen = false
