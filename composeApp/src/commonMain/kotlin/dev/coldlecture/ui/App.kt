@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +31,8 @@ import dev.coldlecture.platform.AppPlatform
 import dev.coldlecture.search.LocalSearch
 import dev.coldlecture.state.FocusSession
 import dev.coldlecture.state.LectureController
+import dev.coldlecture.ui.components.LocalTextInputFocus
+import dev.coldlecture.ui.components.TextInputFocus
 import dev.coldlecture.ui.shell.LectureShell
 import dev.coldlecture.ui.theme.ColdLectureTheme
 import kotlinx.coroutines.launch
@@ -101,33 +104,37 @@ fun App(platform: AppPlatform) {
                     controller.openDeck(list.firstOrNull { it.id == savedId } ?: list.first())
                 }
 
-                LectureShell(
-                    repos = repos,
-                    controller = controller,
-                    session = session,
-                    notesEditor = notesEditor,
-                    search = search,
-                    theme = theme,
-                    onThemeChange = { next ->
-                        theme = next
-                        scope.launch { repos.settings.put(SettingsRepository.THEME_PREFERENCE, next.storage) }
-                    },
-                    interactivity = interactivity,
-                    onInteractivityChange = { next ->
-                        interactivity = next
-                        scope.launch { repos.settings.put(SettingsRepository.INTERACTIVITY, next.toString()) }
-                    },
-                    animals = animals,
-                    onAnimalsChange = { next ->
-                        animals = next
-                        scope.launch { repos.settings.put(SettingsRepository.ANIMALS, next.toString()) }
-                    },
-                    todosPinned = todosPinned,
-                    onTodosPinnedChange = { next ->
-                        todosPinned = next
-                        scope.launch { repos.settings.put(SettingsRepository.PIN_TODOS, next.toString()) }
-                    },
-                )
+                // Lets global shortcuts (arrow-key paging) know when a text field has focus.
+                val textInputFocus = remember { TextInputFocus() }
+                CompositionLocalProvider(LocalTextInputFocus provides textInputFocus) {
+                    LectureShell(
+                        repos = repos,
+                        controller = controller,
+                        session = session,
+                        notesEditor = notesEditor,
+                        search = search,
+                        theme = theme,
+                        onThemeChange = { next ->
+                            theme = next
+                            scope.launch { repos.settings.put(SettingsRepository.THEME_PREFERENCE, next.storage) }
+                        },
+                        interactivity = interactivity,
+                        onInteractivityChange = { next ->
+                            interactivity = next
+                            scope.launch { repos.settings.put(SettingsRepository.INTERACTIVITY, next.toString()) }
+                        },
+                        animals = animals,
+                        onAnimalsChange = { next ->
+                            animals = next
+                            scope.launch { repos.settings.put(SettingsRepository.ANIMALS, next.toString()) }
+                        },
+                        todosPinned = todosPinned,
+                        onTodosPinnedChange = { next ->
+                            todosPinned = next
+                            scope.launch { repos.settings.put(SettingsRepository.PIN_TODOS, next.toString()) }
+                        },
+                    )
+                }
             }
         }
     }

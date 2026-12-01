@@ -46,9 +46,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -64,6 +67,7 @@ import dev.coldlecture.state.FocusSession
 import dev.coldlecture.state.LectureController
 import dev.coldlecture.ui.components.CollapsibleSection
 import dev.coldlecture.ui.components.IconAction
+import dev.coldlecture.ui.components.LocalTextInputFocus
 import dev.coldlecture.ui.components.PanelShape
 import dev.coldlecture.ui.dictionary.DictionaryBody
 import dev.coldlecture.ui.dictionary.DictionaryUiState
@@ -88,6 +92,8 @@ private val CompactWidth = 1000.dp
 private val SidebarWidth = 350.dp
 private val TodoDrawerStart = 12.dp
 private val PanelGap = 10.dp
+private val PreviousPageKeys = setOf(Key.DirectionLeft, Key.DirectionUp)
+private val NextPageKeys = setOf(Key.DirectionRight, Key.DirectionDown)
 
 @Composable
 fun LectureShell(
@@ -146,6 +152,14 @@ fun LectureShell(
         }
     }
 
+    val textInput = LocalTextInputFocus.current
+
+    fun canPageWithArrows(event: KeyEvent): Boolean =
+        mainView == MainView.Slides &&
+            deck != null &&
+            !textInput.isActive &&
+            !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed
+
     fun openHit(hit: SearchHit) {
         when (hit) {
             is SearchHit.Slide -> controller.goTo(hit.pageIndex)
@@ -178,6 +192,15 @@ fun LectureShell(
                     }
                     event.key == Key.Escape && todosOpen -> {
                         todosOpen = false
+                        true
+                    }
+                    // Arrow-key paging from anywhere in the window, except while typing in a text field.
+                    canPageWithArrows(event) && event.key in PreviousPageKeys -> {
+                        controller.previous()
+                        true
+                    }
+                    canPageWithArrows(event) && event.key in NextPageKeys -> {
+                        controller.next()
                         true
                     }
                     else -> false

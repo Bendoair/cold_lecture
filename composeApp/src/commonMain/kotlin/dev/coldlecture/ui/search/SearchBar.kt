@@ -45,6 +45,7 @@ import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.PanelShape
 import dev.coldlecture.ui.components.Pill
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 
 @Composable
@@ -83,6 +84,7 @@ fun SearchBar(
                 cursorBrush = SolidColor(colors.accent),
                 modifier = Modifier
                     .weight(1f)
+                    .marksTextInput()
                     .padding(horizontal = 10.dp, vertical = 10.dp)
                     .focusRequester(focusRequester)
                     .onFocusChanged { if (it.isFocused && search.query.isNotBlank()) search.open = true }

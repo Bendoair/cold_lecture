@@ -48,6 +48,7 @@ import dev.coldlecture.notes.NoteEditorState
 import dev.coldlecture.notes.SaveStatus
 import dev.coldlecture.notes.parseMarkdown
 import dev.coldlecture.ui.components.Dot
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 
 @Composable
@@ -79,7 +80,7 @@ fun NotesBody(editor: NoteEditorState, modifier: Modifier = Modifier) {
                     onValueChange = editor::edit,
                     textStyle = noteStyle,
                     cursorBrush = SolidColor(Lecture.colors.accent),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().marksTextInput(),
                     decorationBox = { inner ->
                         if (editor.value.text.isEmpty() && editor.status != SaveStatus.Loading) {
                             Text(

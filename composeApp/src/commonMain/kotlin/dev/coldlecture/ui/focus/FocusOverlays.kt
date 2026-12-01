@@ -55,6 +55,7 @@ import dev.coldlecture.state.formatClock
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.PanelShape
 import dev.coldlecture.ui.components.Pill
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 
 @Composable
@@ -184,6 +185,7 @@ private fun ExitChallengeCard(session: FocusSession) {
             cursorBrush = SolidColor(colors.accent),
             modifier = Modifier
                 .fillMaxWidth()
+                .marksTextInput()
                 .clip(RoundedCornerShape(8.dp))
                 .background(colors.panelRaised)
                 .border(1.dp, if (mismatch) MaterialTheme.colorScheme.error else colors.hairline, RoundedCornerShape(8.dp))

@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import dev.coldlecture.data.LectureDeck
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.Pill
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 
 data class DeckOrganizeDraft(
@@ -180,7 +181,7 @@ private fun Field(
                 singleLine = true,
                 textStyle = style,
                 cursorBrush = SolidColor(colors.accent),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().marksTextInput(),
                 decorationBox = { inner ->
                     if (value.isEmpty()) {
                         Text(placeholder, style = style.copy(color = colors.muted))

@@ -75,6 +75,7 @@ import dev.coldlecture.ui.components.ConfirmDeleteDialog
 import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.VerticalDivider
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
@@ -261,7 +262,7 @@ private fun DeckPickerContent(
                 singleLine = true,
                 textStyle = style,
                 cursorBrush = SolidColor(colors.accent),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).marksTextInput(),
                 decorationBox = { inner ->
                     if (filter.isEmpty()) {
                         Text("Search decks…", style = style.copy(color = colors.muted))

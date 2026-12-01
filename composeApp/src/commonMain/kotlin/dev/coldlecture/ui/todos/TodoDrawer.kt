@@ -53,6 +53,7 @@ import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.PanelShape
 import dev.coldlecture.ui.components.PinToggle
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 import kotlinx.coroutines.launch
 
@@ -130,6 +131,7 @@ fun TodoDrawer(
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier
                     .weight(1f)
+                    .marksTextInput()
                     .padding(vertical = 9.dp)
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)) {

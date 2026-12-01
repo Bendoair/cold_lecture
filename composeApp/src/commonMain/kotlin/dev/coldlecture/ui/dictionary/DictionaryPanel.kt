@@ -54,6 +54,7 @@ import dev.coldlecture.data.DictionaryRepository
 import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.Pill
+import dev.coldlecture.ui.components.marksTextInput
 import dev.coldlecture.ui.theme.Lecture
 import kotlinx.coroutines.launch
 
@@ -353,6 +354,7 @@ private fun FormField(placeholder: String, value: String, onChange: (String) -> 
         cursorBrush = SolidColor(colors.accent),
         modifier = Modifier
             .fillMaxWidth()
+            .marksTextInput()
             .heightIn(min = minHeight.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(colors.panel)
@@ -384,7 +386,7 @@ private fun FilterField(value: String, onChange: (String) -> Unit) {
             singleLine = true,
             textStyle = style,
             cursorBrush = SolidColor(colors.accent),
-            modifier = Modifier.weight(1f).padding(start = 6.dp),
+            modifier = Modifier.weight(1f).marksTextInput().padding(start = 6.dp),
             decorationBox = { inner ->
                 if (value.isEmpty()) Text("Filter terms or tags", style = style.copy(color = colors.muted))
                 inner()
