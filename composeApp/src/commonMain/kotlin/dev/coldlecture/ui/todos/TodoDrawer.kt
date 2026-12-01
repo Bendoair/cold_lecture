@@ -52,14 +52,20 @@ import dev.coldlecture.data.TodoRepository
 import dev.coldlecture.ui.components.IconAction
 import dev.coldlecture.ui.components.MonoLabel
 import dev.coldlecture.ui.components.PanelShape
+import dev.coldlecture.ui.components.PinToggle
 import dev.coldlecture.ui.theme.Lecture
 import kotlinx.coroutines.launch
+
+/** Width of the TODO drawer; the search bar leaves this much room on its left so the drawer never covers it. */
+val TodoDrawerWidth = 380.dp
 
 @Composable
 fun TodoDrawer(
     todos: List<TodoItem>,
     repository: TodoRepository,
     onClose: () -> Unit,
+    pinned: Boolean,
+    onTogglePin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = Lecture.colors
@@ -77,7 +83,7 @@ fun TodoDrawer(
 
     Column(
         modifier
-            .width(380.dp)
+            .width(TodoDrawerWidth)
             .shadow(18.dp, PanelShape)
             .clip(PanelShape)
             .background(colors.panel)
@@ -100,6 +106,7 @@ fun TodoDrawer(
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { scope.launch { repository.clearCompleted() } }.padding(6.dp),
                 )
             }
+            PinToggle(pinned = pinned, onToggle = onTogglePin, label = "todos")
             IconAction(Icons.Default.Close, "Close todos", onClick = onClose)
         }
         Row(

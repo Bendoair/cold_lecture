@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,6 +104,25 @@ fun IconAction(
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(size * 0.58f))
     }
+}
+
+/** Toggles whether a panel stays open when the user clicks outside it. */
+@Composable
+fun PinToggle(
+    pinned: Boolean,
+    onToggle: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 30.dp,
+) {
+    IconAction(
+        Icons.Default.Lock,
+        if (pinned) "Unpin $label" else "Pin $label",
+        onClick = onToggle,
+        modifier = modifier,
+        tint = if (pinned) Lecture.colors.accent else Lecture.colors.muted,
+        size = size,
+    )
 }
 
 @Composable

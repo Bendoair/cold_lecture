@@ -133,7 +133,11 @@ class SettingsRepository(private val dao: SettingsDao) {
 
     suspend fun animalsEnabled(): Boolean = get(ANIMALS) != "false"
 
+    /** Pin flags default to unpinned; only an explicit "true" pins a panel. */
+    suspend fun isPinned(key: String): Boolean = get(key) == "true"
+
     companion object {
+        const val PIN_TODOS = "pin_todos"
         const val DARK_THEME = "dark_theme"
         const val THEME_PREFERENCE = "theme_preference"
         const val ACTIVE_DECK = "active_deck"

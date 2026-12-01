@@ -9,13 +9,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +52,8 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import dev.coldlecture.data.Repositories
 import dev.coldlecture.data.ThemePreference
@@ -58,6 +64,7 @@ import dev.coldlecture.state.FocusSession
 import dev.coldlecture.state.LectureController
 import dev.coldlecture.ui.components.CollapsibleSection
 import dev.coldlecture.ui.components.IconAction
+import dev.coldlecture.ui.components.PanelShape
 import dev.coldlecture.ui.dictionary.DictionaryBody
 import dev.coldlecture.ui.dictionary.DictionaryUiState
 import dev.coldlecture.ui.focus.FocusOverlays
@@ -73,11 +80,14 @@ import dev.coldlecture.ui.slides.SlideViewer
 import dev.coldlecture.ui.slides.knownCoursesFrom
 import dev.coldlecture.ui.theme.Lecture
 import dev.coldlecture.ui.todos.TodoDrawer
+import dev.coldlecture.ui.todos.TodoDrawerWidth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 private val CompactWidth = 1000.dp
 private val SidebarWidth = 350.dp
+private val TodoDrawerStart = 12.dp
+private val PanelGap = 10.dp
 
 @Composable
 fun LectureShell(
@@ -92,6 +102,8 @@ fun LectureShell(
     onInteractivityChange: (Int) -> Unit,
     animals: Boolean,
     onAnimalsChange: (Boolean) -> Unit,
+    todosPinned: Boolean,
+    onTodosPinnedChange: (Boolean) -> Unit,
 ) {
     val decks by repos.decks.decks.collectAsState(emptyList())
     val entries by repos.dictionary.entries.collectAsState(emptyList())
@@ -192,6 +204,12 @@ fun LectureShell(
         val sidebarVisible = sidebarPreference ?: !compact
         val searchDismissible = search.open
 
+        // Presses on the main content (slides / mindmap) close the TODO drawer unless it is pinned.
+        // Read through rememberUpdatedState so the long-lived pointerInput sees current values.
+        val dismissUnpinned by rememberUpdatedState<() -> Unit> {
+            if (todosOpen && !todosPinned) todosOpen = false
+        }
+
         fun toggleNotes() {
             notesExpanded = !notesExpanded
             if (compact && notesExpanded) dictExpanded = false
@@ -238,24 +256,64 @@ fun LectureShell(
                 onAnimalsChange = onAnimalsChange,
             )
             Row(Modifier.weight(1f).fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .pointerInput(Unit) {
+                            // Initial pass + no consumption: the press still reaches the slide viewer / mindmap.
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                dismissUnpinned()
+                            }
+                        },
+                ) {
                     when (mainView) {
                         MainView.Slides -> {
-                            Column(
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Lecture.colors.panel),
-                            ) {
-                                SlideHeader(controller, decks, zoom, onZoomChange = { zoom = it }, modifier = Modifier.fillMaxWidth())
-                                SlideViewer(controller, zoom, viewerFocus, Modifier.weight(1f).fillMaxWidth())
-                                SearchBar(
-                                    search = search,
-                                    focusRequester = searchFocus,
-                                    shortcutLabel = "Alt+K",
-                                    onSubmitFirst = { search.results.firstOrNull()?.let(::openHit) },
-                                    modifier = Modifier.fillMaxWidth(),
+                            // Separate cards, styled like the side panels: the header's top lines up with
+                            // Notes and the viewer card's bottom (with the search card in it) lines up
+                            // with Dictionary.
+                            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(PanelGap)) {
+                                SlideHeader(
+                                    controller,
+                                    decks,
+                                    zoom,
+                                    onZoomChange = { zoom = it },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(PanelShape)
+                                        .background(Lecture.colors.panel)
+                                        .border(1.dp, Lecture.colors.hairline, PanelShape),
                                 )
+                                Column(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                        .clip(PanelShape)
+                                        .background(Lecture.colors.slideStage)
+                                        .border(1.dp, Lecture.colors.hairline, PanelShape),
+                                ) {
+                                    SlideViewer(controller, zoom, viewerFocus, Modifier.weight(1f).fillMaxWidth())
+                                    // The space left of the search card matches the TODO drawer's footprint plus
+                                    // one PanelGap, so an open drawer sits beside it with the side-panel gap.
+                                    // (Drawer right edge = TodoDrawerStart + TodoDrawerWidth from the window edge;
+                                    // this column already starts PanelGap in, so the spacer adds the gap back.)
+                                    // No bottom/end margin: the card's edges sit on the viewer card's edges.
+                                    Row(Modifier.fillMaxWidth()) {
+                                        Spacer(Modifier.width(TodoDrawerStart + TodoDrawerWidth))
+                                        SearchBar(
+                                            search = search,
+                                            focusRequester = searchFocus,
+                                            shortcutLabel = "Alt+K",
+                                            onSubmitFirst = { search.results.firstOrNull()?.let(::openHit) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(PanelShape)
+                                                .background(Lecture.colors.panel)
+                                                .border(1.dp, Lecture.colors.hairline, PanelShape),
+                                        )
+                                    }
+                                }
                             }
                             if (searchDismissible) {
                                 Box(
@@ -325,9 +383,15 @@ fun LectureShell(
             visible = todosOpen,
             enter = slideInVertically(tween(220)) { it / 3 } + fadeIn(tween(160)),
             exit = slideOutVertically(tween(180)) { it / 3 } + fadeOut(tween(120)),
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 52.dp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = TodoDrawerStart, bottom = 52.dp),
         ) {
-            TodoDrawer(todos, repos.todos, onClose = { todosOpen = false })
+            TodoDrawer(
+                todos,
+                repos.todos,
+                onClose = { todosOpen = false },
+                pinned = todosPinned,
+                onTogglePin = { onTodosPinnedChange(!todosPinned) },
+            )
         }
 
         FocusOverlays(session)

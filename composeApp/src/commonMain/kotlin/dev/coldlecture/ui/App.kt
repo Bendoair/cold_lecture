@@ -48,6 +48,7 @@ fun App(platform: AppPlatform) {
     var theme by remember { mutableStateOf(ThemePreference.System) }
     var interactivity by remember { mutableIntStateOf(SettingsRepository.DEFAULT_INTERACTIVITY) }
     var animals by remember { mutableStateOf(true) }
+    var todosPinned by remember { mutableStateOf(false) }
     val systemDark = isSystemInDarkTheme()
     val dark = when (theme) {
         ThemePreference.System -> systemDark
@@ -60,6 +61,7 @@ fun App(platform: AppPlatform) {
             theme = repos.settings.themePreference()
             interactivity = repos.settings.interactivityPercent()
             animals = repos.settings.animalsEnabled()
+            todosPinned = repos.settings.isPinned(SettingsRepository.PIN_TODOS)
             Startup.Ready
         } catch (t: Throwable) {
             Startup.Failed(t.message ?: t::class.simpleName ?: "Unknown error")
@@ -119,6 +121,11 @@ fun App(platform: AppPlatform) {
                     onAnimalsChange = { next ->
                         animals = next
                         scope.launch { repos.settings.put(SettingsRepository.ANIMALS, next.toString()) }
+                    },
+                    todosPinned = todosPinned,
+                    onTodosPinnedChange = { next ->
+                        todosPinned = next
+                        scope.launch { repos.settings.put(SettingsRepository.PIN_TODOS, next.toString()) }
                     },
                 )
             }
