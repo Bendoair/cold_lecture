@@ -1,7 +1,5 @@
 package dev.coldlecture.ui.slides
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -431,7 +429,8 @@ fun SlideViewer(
             val bitmap = controller.render(page, renderWidth) ?: return@LaunchedEffect
             aspect = bitmap.width.toFloat() / bitmap.height
             shown = ShownPage(page, bitmap)
-            if (page + 1 < controller.pageCount) controller.render(page + 1, renderWidth)
+            // Runs in the controller's scope, so stepping on doesn't cancel and waste these renders.
+            controller.prefetchAround(page, renderWidth)
         }
 
         when {
@@ -464,13 +463,12 @@ fun SlideViewer(
                         if (current == null) {
                             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                         } else {
-                            Crossfade(targetState = current, animationSpec = tween(160), label = "slide") { shownPage ->
-                                Image(
-                                    bitmap = shownPage.bitmap,
-                                    contentDescription = "Slide ${shownPage.page + 1}",
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
+                            // Instant swap like a PDF viewer: the previous slide stays up until this one is ready.
+                            Image(
+                                bitmap = current.bitmap,
+                                contentDescription = "Slide ${current.page + 1}",
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                 }

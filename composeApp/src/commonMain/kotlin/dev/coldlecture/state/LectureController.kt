@@ -15,9 +15,13 @@ import dev.coldlecture.data.nowMillis
 import dev.coldlecture.platform.DeckFiles
 import dev.coldlecture.platform.PdfDocumentHandle
 import dev.coldlecture.resources.Res
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 
 /** File already stored on disk; waiting for title/course before it becomes a deck. */
@@ -54,7 +58,17 @@ class LectureController(
     /** Extracted text per page of the active deck (filled in the background after opening). */
     val pageTexts = mutableStateMapOf<Int, String>()
 
-    private val renderCache = LinkedHashMap<String, ImageBitmap>()
+    // Keyed by document instance too, so a render still finishing for a previous deck can never be
+    // mistaken for a page of the current one.
+    private data class RenderKey(val document: PdfDocumentHandle, val pageIndex: Int, val widthPx: Int)
+
+    private val renderCache = LinkedHashMap<RenderKey, ImageBitmap>()
+
+    /** Renders that are running or queued; a second request for the same page joins instead of re-rendering. */
+    private val inFlight = HashMap<RenderKey, Deferred<ImageBitmap?>>()
+
+    /** +1 after stepping forward, -1 after stepping back; decides which neighbour is rendered ahead first. */
+    private var lastStep = 1
     private var textJob: Job? = null
 
     fun openDeck(deck: LectureDeck, startPage: Int? = null) {
@@ -68,6 +82,7 @@ class LectureController(
             document?.close()
             document = null
             renderCache.clear()
+            inFlight.clear()
             pageTexts.clear()
             textJob?.cancel()
             activeDeck = deck
@@ -96,6 +111,7 @@ class LectureController(
         if (count == 0) return
         val clamped = target.coerceIn(0, count - 1)
         if (clamped == page) return
+        lastStep = if (clamped > page) 1 else -1
         page = clamped
         activeDeck?.let { deck -> scope.launch { repos.decks.setLastPage(deck.id, clamped) } }
     }
@@ -103,15 +119,52 @@ class LectureController(
     fun next() = goTo(page + 1)
     fun previous() = goTo(page - 1)
 
+    /**
+     * Rendered bitmap for [pageIndex] at [widthPx]. The render runs in the controller's scope, so if the
+     * caller is cancelled (the user already stepped on) the render still finishes and lands in the cache
+     * instead of being thrown away. Returns null if the render failed or the deck changed meanwhile.
+     */
     suspend fun render(pageIndex: Int, widthPx: Int): ImageBitmap? {
         val doc = document ?: return null
-        val key = "$pageIndex@$widthPx"
-        renderCache[key]?.let { return it }
-        val bitmap = doc.renderPage(pageIndex, widthPx)
-        if (document !== doc) return null
-        renderCache[key] = bitmap
-        while (renderCache.size > RENDER_CACHE_SIZE) renderCache.remove(renderCache.keys.first())
-        return bitmap
+        return renderAsync(doc, pageIndex, widthPx)?.await()
+    }
+
+    /**
+     * Renders the pages either side of [pageIndex] ahead of time, the one in the current stepping
+     * direction first. Fire-and-forget: not tied to the caller, so stepping on doesn't cancel it.
+     */
+    fun prefetchAround(pageIndex: Int, widthPx: Int) {
+        val doc = document ?: return
+        renderAsync(doc, pageIndex + lastStep, widthPx)
+        renderAsync(doc, pageIndex - lastStep, widthPx)
+    }
+
+    private fun renderAsync(doc: PdfDocumentHandle, pageIndex: Int, widthPx: Int): Deferred<ImageBitmap?>? {
+        if (pageIndex !in 0 until doc.pageCount) return null
+        val key = RenderKey(doc, pageIndex, widthPx)
+        renderCache[key]?.let { return CompletableDeferred(it) }
+        inFlight[key]?.let { return it }
+        val deferred = scope.async {
+            try {
+                val bitmap = doc.renderPage(pageIndex, widthPx)
+                if (document === doc) {
+                    renderCache[key] = bitmap
+                    while (renderCache.size > RENDER_CACHE_SIZE) renderCache.remove(renderCache.keys.first())
+                }
+                bitmap
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                // Must not throw out of async: a failed child would cancel the whole controller scope.
+                null
+            } finally {
+                inFlight.remove(key)
+            }
+        }
+        // If the scope runs the body immediately and it failed before suspending, `finally` already ran;
+        // don't leave a finished (null) result parked in inFlight.
+        if (!deferred.isCompleted) inFlight[key] = deferred
+        return deferred
     }
 
     fun importDeck() {
@@ -178,6 +231,7 @@ class LectureController(
                 document?.close()
                 document = null
                 renderCache.clear()
+                inFlight.clear()
                 pageTexts.clear()
                 activeDeck = null
                 page = 0
