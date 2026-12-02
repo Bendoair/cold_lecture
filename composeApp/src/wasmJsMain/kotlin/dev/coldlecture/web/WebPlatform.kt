@@ -2,11 +2,13 @@ package dev.coldlecture.web
 
 import androidx.compose.ui.graphics.ImageBitmap
 import dev.coldlecture.platform.DeckFiles
+import dev.coldlecture.platform.DeviceStatus
 import dev.coldlecture.platform.FocusPlatform
 import dev.coldlecture.platform.ImportedDeck
 import dev.coldlecture.platform.LockStrength
 import dev.coldlecture.platform.PdfDocumentHandle
 import dev.coldlecture.platform.PresenceEvent
+import dev.coldlecture.platform.TimeOfDay
 import kotlinx.coroutines.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -47,6 +49,17 @@ private class PdfJsDocument(private val handle: Int) : PdfDocumentHandle {
         pdfPageText(handle, pageIndex).await<JsString>().toString()
 
     override fun close() = pdfClose(handle)
+}
+
+/** Battery uses navigator.getBattery(), which only Chromium browsers provide; elsewhere it's null. */
+class WebDeviceStatus : DeviceStatus {
+    override fun timeOfDay(): TimeOfDay {
+        val minutes = localTimeMinutes()
+        return TimeOfDay(minutes / 60, minutes % 60)
+    }
+
+    override suspend fun batteryPercent(): Int? =
+        runCatching { readBatteryPercent().await<JsNumber>().toInt() }.getOrNull()?.takeIf { it >= 0 }
 }
 
 /** Fullscreen + leave detection only: a browser tab cannot stop the user from switching away. */

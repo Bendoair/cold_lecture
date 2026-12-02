@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import dev.coldlecture.data.Repositories
 import dev.coldlecture.data.ThemePreference
 import dev.coldlecture.notes.NoteEditorState
+import dev.coldlecture.platform.DeviceStatus
 import dev.coldlecture.search.LocalSearch
 import dev.coldlecture.search.SearchHit
 import dev.coldlecture.state.FocusSession
@@ -100,6 +101,7 @@ fun LectureShell(
     repos: Repositories,
     controller: LectureController,
     session: FocusSession,
+    device: DeviceStatus,
     notesEditor: NoteEditorState,
     search: LocalSearch,
     theme: ThemePreference,
@@ -380,6 +382,7 @@ fun LectureShell(
             }
             BottomBar(
                 session = session,
+                device = device,
                 openTodos = todos.count { !it.done },
                 todosOpen = todosOpen,
                 onToggleTodos = { todosOpen = !todosOpen },

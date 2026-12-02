@@ -42,8 +42,20 @@ interface FocusPlatform {
     fun setExitAttemptListener(listener: () -> Unit)
 }
 
+/** Local time of day (24h). */
+data class TimeOfDay(val hour: Int, val minute: Int)
+
+/** Clock and battery for the status readout shown while the focus lock is fullscreen. */
+interface DeviceStatus {
+    fun timeOfDay(): TimeOfDay
+
+    /** Battery charge 0–100, or null when there is no battery or the platform can't report it. */
+    suspend fun batteryPercent(): Int?
+}
+
 class AppPlatform(
     val database: AppDatabase,
     val deckFiles: DeckFiles,
     val focus: FocusPlatform,
+    val device: DeviceStatus,
 )

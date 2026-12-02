@@ -111,6 +111,7 @@ fun App(platform: AppPlatform) {
                         repos = repos,
                         controller = controller,
                         session = session,
+                        device = platform.device,
                         notesEditor = notesEditor,
                         search = search,
                         theme = theme,

@@ -191,6 +191,24 @@ export function exitFullscreen() {
     }
 }
 
+// Local time of day as minutes since midnight.
+export function localTimeMinutes() {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+}
+
+// Battery charge 0–100, or -1 when the browser has no Battery Status API (Firefox, Safari).
+let batteryManager = null;
+export async function readBatteryPercent() {
+    if (!navigator.getBattery) return -1;
+    try {
+        batteryManager ??= await navigator.getBattery();
+        return Math.round(batteryManager.level * 100);
+    } catch {
+        return -1;
+    }
+}
+
 // Reports 'left' / 'returned' / 'fullscreen-exited' through callback.
 export function watchPresence(callback) {
     let away = false;

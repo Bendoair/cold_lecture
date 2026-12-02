@@ -38,6 +38,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.coldlecture.data.LectureDeck
 import dev.coldlecture.data.ThemePreference
+import dev.coldlecture.platform.DeviceStatus
 import dev.coldlecture.state.FocusPhase
 import dev.coldlecture.state.FocusSession
 import dev.coldlecture.state.formatClock
@@ -66,6 +68,7 @@ import dev.coldlecture.ui.components.Pill
 import dev.coldlecture.ui.components.VerticalDivider
 import dev.coldlecture.ui.theme.Lecture
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun TopBar(
@@ -520,6 +523,7 @@ private val SolidColorBlack = SolidColor(Color.Black)
 @Composable
 fun BottomBar(
     session: FocusSession,
+    device: DeviceStatus,
     openTodos: Int,
     todosOpen: Boolean,
     onToggleTodos: () -> Unit,
@@ -557,5 +561,35 @@ fun BottomBar(
             Icon(Icons.Default.Check, contentDescription = null, tint = colors.ok, modifier = Modifier.size(14.dp))
             Text("Saved locally", style = MaterialTheme.typography.labelMedium, color = colors.muted)
         }
+        // Only while the focus lock holds the app fullscreen, where the OS clock/battery are hidden.
+        if (session.isActive) {
+            VerticalDivider()
+            DeviceReadout(device)
+        }
     }
+}
+
+/** "82% · 14:05" — battery is left out when the platform can't report it. */
+@Composable
+private fun DeviceReadout(device: DeviceStatus) {
+    var time by remember(device) { mutableStateOf(device.timeOfDay()) }
+    var battery by remember(device) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(device) {
+        while (true) {
+            time = device.timeOfDay()
+            delay(1_000)
+        }
+    }
+    LaunchedEffect(device) {
+        while (true) {
+            battery = device.batteryPercent()
+            delay(60_000)
+        }
+    }
+    val clock = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
+    Text(
+        if (battery != null) "$battery% · $clock" else clock,
+        style = MaterialTheme.typography.labelMedium,
+        color = Lecture.colors.muted,
+    )
 }

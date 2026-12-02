@@ -9,6 +9,7 @@ import dev.coldlecture.data.DATABASE_FILE_NAME
 import dev.coldlecture.platform.AppPlatform
 import dev.coldlecture.ui.App
 import dev.coldlecture.web.WebDeckFiles
+import dev.coldlecture.web.WebDeviceStatus
 import dev.coldlecture.web.WebFocusPlatform
 import kotlinx.browser.document
 import org.w3c.dom.Worker
@@ -22,6 +23,7 @@ fun main() {
         database = database,
         deckFiles = WebDeckFiles(),
         focus = WebFocusPlatform(),
+        device = WebDeviceStatus(),
     )
     ComposeViewport {
         App(platform)

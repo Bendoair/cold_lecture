@@ -13,6 +13,7 @@ import dev.coldlecture.data.AppDatabase
 import dev.coldlecture.data.DATABASE_FILE_NAME
 import dev.coldlecture.platform.AppPlatform
 import dev.coldlecture.platform.DesktopDeckFiles
+import dev.coldlecture.platform.DesktopDeviceStatus
 import dev.coldlecture.platform.DesktopFocusPlatform
 import dev.coldlecture.resources.Res
 import dev.coldlecture.resources.app_icon
@@ -43,6 +44,7 @@ fun main() {
                 database = database,
                 deckFiles = DesktopDeckFiles(File(dataDir, "decks")) { frameRef[0] },
                 focus = focus,
+                device = DesktopDeviceStatus(),
             )
         }
 

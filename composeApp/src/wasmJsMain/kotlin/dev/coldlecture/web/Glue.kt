@@ -19,3 +19,6 @@ external fun setLockActive(active: Boolean)
 external fun requestFullscreen()
 external fun exitFullscreen()
 external fun watchPresence(callback: (String) -> Unit)
+
+external fun localTimeMinutes(): Int
+external fun readBatteryPercent(): Promise<JsNumber>
