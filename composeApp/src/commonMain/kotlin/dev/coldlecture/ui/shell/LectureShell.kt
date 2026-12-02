@@ -124,6 +124,8 @@ fun LectureShell(
     var notesExpanded by remember { mutableStateOf(true) }
     var dictExpanded by remember { mutableStateOf(true) }
     var todosOpen by remember { mutableStateOf(false) }
+    // Set by the Alt/Ctrl+K search shortcut; see the key handler below.
+    var swallowSearchShortcutChar by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(MIN_ZOOM) }
     var sidebarPreference by remember { mutableStateOf<Boolean?>(null) }
     var mainView by remember { mutableStateOf(MainView.Slides) }
@@ -177,10 +179,22 @@ fun LectureShell(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Lecture.colors.backdrop, Lecture.colors.backdropEdge)))
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (event.type != KeyEventType.KeyDown) {
+                    // Desktop sends a separate "typed" character event after the key press. Once the
+                    // search shortcut has moved focus, that event would land in the search field as a "k",
+                    // so swallow it. Key release ends the window either way.
+                    if (event.type == KeyEventType.KeyUp) {
+                        if (event.key == Key.K) swallowSearchShortcutChar = false
+                    } else if (swallowSearchShortcutChar) {
+                        swallowSearchShortcutChar = false
+                        return@onPreviewKeyEvent true
+                    }
+                    return@onPreviewKeyEvent false
+                }
                 when {
                     event.key == Key.K && (event.isAltPressed || event.isCtrlPressed) -> {
                         search.open = true
+                        swallowSearchShortcutChar = true
                         runCatching { searchFocus.requestFocus() }
                         true
                     }
