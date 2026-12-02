@@ -56,6 +56,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isBackPressed
+import androidx.compose.ui.input.pointer.isForwardPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import dev.coldlecture.data.Repositories
@@ -303,7 +305,10 @@ fun LectureShell(
                             // Initial pass + no consumption: the press still reaches the slide viewer / mindmap.
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                dismissUnpinned()
+                                // On Linux, sideways touchpad scrolling arrives as Back/Forward button
+                                // presses (see touchpadHorizontalScroll); that isn't a click, so ignore it.
+                                val buttons = currentEvent.buttons
+                                if (!buttons.isBackPressed && !buttons.isForwardPressed) dismissUnpinned()
                             }
                         },
                 ) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,6 +84,9 @@ import kotlin.math.min
 
 const val MIN_ZOOM = 1f
 const val MAX_ZOOM = 3f
+
+/** Keeps the two scrollbars from overlapping in the bottom-right corner (bar 8dp + 2 × 4dp gap). */
+private val ScrollbarInset = 16.dp
 
 @Composable
 fun SlideHeader(
@@ -441,7 +445,11 @@ fun SlideViewer(
                 val scrollV = rememberScrollState()
                 val scrollH = rememberScrollState()
                 Box(
-                    Modifier.fillMaxSize().verticalScroll(scrollV, enabled = zoom > MIN_ZOOM).horizontalScroll(scrollH, enabled = zoom > MIN_ZOOM),
+                    Modifier
+                        .fillMaxSize()
+                        .touchpadHorizontalScroll(scrollH, enabled = zoom > MIN_ZOOM)
+                        .verticalScroll(scrollV, enabled = zoom > MIN_ZOOM)
+                        .horizontalScroll(scrollH, enabled = zoom > MIN_ZOOM),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -465,6 +473,19 @@ fun SlideViewer(
                             }
                         }
                     }
+                }
+                // Scrollbars only appear when zoomed in and the slide overflows that direction.
+                if (zoom > MIN_ZOOM) {
+                    SlideScrollbar(
+                        scrollV,
+                        Orientation.Vertical,
+                        Modifier.align(Alignment.CenterEnd).padding(top = 4.dp, end = 4.dp, bottom = ScrollbarInset),
+                    )
+                    SlideScrollbar(
+                        scrollH,
+                        Orientation.Horizontal,
+                        Modifier.align(Alignment.BottomCenter).padding(start = 4.dp, end = ScrollbarInset, bottom = 4.dp),
+                    )
                 }
             }
         }
