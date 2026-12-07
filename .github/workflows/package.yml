@@ -1,0 +1,38 @@
+name: Package
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      # Let one OS finish even if the other fails.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # jpackage can't cross-compile, so each runner builds its own installer.
+      - name: Build installer
+        run: ./gradlew :composeApp:packageDistributionForCurrentOS
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ColdLecture-${{ matrix.os }}
+          path: |
+            composeApp/build/compose/binaries/main/deb/*.deb
+            composeApp/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
