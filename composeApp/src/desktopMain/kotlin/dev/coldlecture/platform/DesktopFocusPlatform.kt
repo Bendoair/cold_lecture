@@ -7,10 +7,11 @@ import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import java.awt.Frame
+import javax.swing.SwingUtilities
 
 /**
- * Fullscreen + always-on-top window while locked; Alt-Tab is still possible, so leaving is
- * detected, not prevented.
+ * Fullscreen + always-on-top window while locked. On Windows, app-switching shortcuts are also
+ * blocked (see [WindowsKeyBlocker]); leaving by any other route is detected, not prevented.
  *
  * Compose Desktop can leave Skiko/native fullscreen active while [WindowState.placement] already
  * reads as [WindowPlacement.Floating], so state-only restores become no-ops. Release therefore
@@ -28,21 +29,40 @@ class DesktopFocusPlatform(private val windowState: WindowState) : FocusPlatform
     private var presenceListener: (PresenceEvent) -> Unit = {}
     private var exitAttemptListener: () -> Unit = {}
     private var placementBeforeLock = WindowPlacement.Floating
-
-    override fun engage() {
-        if (locked) return
-        val current = window?.placement ?: windowState.placement
-        placementBeforeLock = when (current) {
-            WindowPlacement.Fullscreen -> WindowPlacement.Floating
-            else -> current
+    private val keyBlocker =
+        if (System.getProperty("os.name").startsWith("Windows")) {
+            WindowsKeyBlocker(onBlocked = { SwingUtilities.invokeLater(::onSwitchBlocked) })
+        } else {
+            null
         }
-        applyPlacement(WindowPlacement.Fullscreen)
+
+    /** Also called while already locked, to restore fullscreen when resuming after it was closed. */
+    override fun engage() {
+        if (!locked) {
+            val current = window?.placement ?: windowState.placement
+            placementBeforeLock = when (current) {
+                WindowPlacement.Fullscreen -> WindowPlacement.Floating
+                else -> current
+            }
+        }
+        // Re-entering native fullscreen while already in it is not needed on an ordinary resume.
+        if ((window?.placement ?: windowState.placement) != WindowPlacement.Fullscreen) {
+            applyPlacement(WindowPlacement.Fullscreen)
+        }
         locked = true
+        keyBlocker?.start()
+    }
+
+    /** A blocked shortcut never takes window focus away, so it has to open the unlock screen itself. */
+    private fun onSwitchBlocked() {
+        // Not focused means a dialog of ours (the file picker) is in front.
+        if (locked && window?.isFocused == true) exitAttemptListener()
     }
 
     override fun release() {
         if (!locked) return
         locked = false
+        keyBlocker?.stop()
         // Always leave fullscreen first so decorations return even if WindowState is already Floating.
         applyPlacement(WindowPlacement.Floating)
         val restore = placementBeforeLock

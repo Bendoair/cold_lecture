@@ -10,6 +10,7 @@ coroutines = "1.11.0"
 kotlinxBrowser = "0.5.0"
 pdfbox = "3.0.8"
 kuiver = "0.5.0"
+jna = "5.17.0"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
@@ -29,6 +30,7 @@ sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sql
 sqlite-web = { module = "androidx.sqlite:sqlite-web", version.ref = "sqlite" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 kuiver = { module = "io.github.justdeko:kuiver", version.ref = "kuiver" }
+jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

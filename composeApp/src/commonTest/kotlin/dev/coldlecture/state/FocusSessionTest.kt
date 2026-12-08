@@ -94,6 +94,23 @@ class FocusSessionTest {
     }
 
     @Test
+    fun leavingDuringExitChallengeCounts() = runTest {
+        val platform = FakeFocusPlatform()
+        val session = FocusSession(platform, backgroundScope)
+        session.lockIn()
+        session.requestExit()
+
+        platform.presence(PresenceEvent.Left)
+        assertEquals(FocusPhase.Away, session.phase)
+        assertEquals(1, session.leaveCount)
+
+        session.requestExit()
+        platform.presence(PresenceEvent.Left)
+        assertEquals(FocusPhase.ExitChallenge, session.phase)
+        assertEquals(1, session.leaveCount, "the same absence is not counted twice")
+    }
+
+    @Test
     fun presenceIgnoredWhenIdleOrSuppressed() = runTest {
         val platform = FakeFocusPlatform()
         val session = FocusSession(platform, backgroundScope)

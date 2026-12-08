@@ -59,6 +59,7 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.sqlite.bundled)
                 implementation(libs.pdfbox)
+                implementation(libs.jna.platform)
             }
         }
         wasmJsMain.dependencies {

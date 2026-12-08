@@ -118,7 +118,9 @@ class FocusSession(
     }
 
     private fun goAway(reason: AwayReason) {
-        if (phase != FocusPhase.Locked) return
+        // Leaving with the unlock screen open counts too, unless that leave is already recorded.
+        val leftDuringChallenge = phase == FocusPhase.ExitChallenge && phaseBeforeChallenge == FocusPhase.Locked
+        if (phase != FocusPhase.Locked && !leftDuringChallenge) return
         recordStreak()
         now = nowMillis()
         awayStartedAt = now

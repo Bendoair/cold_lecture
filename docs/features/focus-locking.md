@@ -25,9 +25,10 @@ The app always tells the student which kind of lock they are in. The bottom bar 
 |---|---|---|
 | Fullscreen while locked | Yes | Yes, but the browser always lets Esc exit fullscreen |
 | Stays above other windows | Yes, while locked | No |
+| Blocks app-switching keys | Windows: Alt+Tab, Alt+Esc, Ctrl+Esc and the Windows key show the unlock code instead | No |
 | Closing the app while locked | Shows the unlock code first | The browser's own "leave site?" prompt |
 | Detects leaving | Yes (window loses focus) | Yes (tab hidden, window blurred, fullscreen exited) |
 
 ## What it is not
 
-Focus locking is friction, not enforcement. It is not a kiosk mode and it cannot stop someone who is determined to leave: the operating system can still switch apps, and a browser tab can always be closed. Its goal is to make leaving visible and slightly effortful, and to make coming back easy.
+Focus locking is friction, not enforcement. It is not a kiosk mode and it cannot stop someone who is determined to leave: the operating system still offers ways out (such as Ctrl+Alt+Del, Task Manager or touchpad gestures), and a browser tab can always be closed. Its goal is to make leaving visible and slightly effortful, and to make coming back easy.
