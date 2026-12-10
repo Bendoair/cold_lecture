@@ -24,15 +24,38 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # jpackage can't cross-compile, so each runner builds its own installer.
-      - name: Build installer
-        run: ./gradlew :composeApp:packageDistributionForCurrentOS
+      # jpackage can't cross-compile, so each runner builds its own package.
+      # createDistributable makes a portable app folder (launcher + bundled runtime)
+      # that runs without installing.
+      - name: Build Linux packages
+        if: runner.os == 'Linux'
+        run: ./gradlew :composeApp:packageDeb :composeApp:createDistributable
+        shell: bash
+
+      - name: Build Windows portable app
+        if: runner.os == 'Windows'
+        run: ./gradlew :composeApp:createDistributable
+        shell: bash
+
+      # Artifact uploads drop Unix file permissions, so pack the Linux folder
+      # into a tarball to keep the launcher executable.
+      - name: Archive Linux portable app
+        if: runner.os == 'Linux'
+        run: tar -czf ColdLecture-linux-x64.tar.gz -C composeApp/build/compose/binaries/main/app ColdLecture
         shell: bash
 
       - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
         with:
-          name: ColdLecture-${{ matrix.os }}
+          name: ColdLecture-linux
           path: |
             composeApp/build/compose/binaries/main/deb/*.deb
-            composeApp/build/compose/binaries/main/msi/*.msi
+            ColdLecture-linux-x64.tar.gz
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: ColdLecture-portable-windows
+          path: composeApp/build/compose/binaries/main/app/ColdLecture/
           if-no-files-found: error
