@@ -97,7 +97,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Dmg, TargetFormat.Msi)
             packageName = "ColdLecture"
-            packageVersion = "1.0.0"
+            packageVersion = "1.0.1"
             javaHome = jdk21Home
             linux {
                 iconFile.set(project.file("icon/icon.png"))

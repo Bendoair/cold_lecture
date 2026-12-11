@@ -59,3 +59,35 @@ jobs:
           name: ColdLecture-portable-windows
           path: composeApp/build/compose/binaries/main/app/ColdLecture/
           if-no-files-found: error
+
+  release:
+    needs: package
+    # Manual runs still build artifacts, but only tags publish a release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ColdLecture-linux
+          path: linux
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ColdLecture-portable-windows
+          path: ColdLecture
+
+      # Release files must be single files, so zip the Windows app folder.
+      - name: Zip Windows portable app
+        run: zip -r ColdLecture-windows-x64.zip ColdLecture
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Cold Lecture $TAG" --generate-notes
+          find linux -type f -exec gh release upload "$TAG" --clobber {} +
+          gh release upload "$TAG" --clobber ColdLecture-windows-x64.zip
